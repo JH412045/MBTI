@@ -1,0 +1,157 @@
+ <!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMI 健康計算機</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f0f2f5;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        .gauge-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(to right, #60a5fa, #34d399, #fbbf24, #f87171);
+            position: relative;
+        }
+        .indicator {
+            position: absolute;
+            top: -5px;
+            width: 4px;
+            height: 22px;
+            background: #1f2937;
+            border-radius: 2px;
+            transition: left 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass-card p-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2 text-center">BMI 計算機</h1>
+        <p class="text-gray-500 text-sm text-center mb-8">快速計算您的身體質量指數</p>
+
+        <div class="space-y-6">
+            <!-- 身高輸入 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">身高 (公分 cm)</label>
+                <input type="number" id="height" placeholder="例如：175" 
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all">
+            </div>
+
+            <!-- 體重輸入 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">體重 (公斤 kg)</label>
+                <input type="number" id="weight" placeholder="例如：65" 
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all">
+            </div>
+
+            <!-- 計算按鈕 -->
+            <button onclick="calculateBMI()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-colors shadow-lg active:transform active:scale-95">
+                開始計算
+            </button>
+
+            <!-- 結果顯示區域 -->
+            <div id="result-area" class="hidden mt-8 p-6 rounded-2xl bg-gray-50 border border-gray-100 animate-fade-in">
+                <div class="text-center">
+                    <span class="text-gray-500 text-sm uppercase tracking-wider font-semibold">您的 BMI 為</span>
+                    <div id="bmi-value" class="text-5xl font-extrabold text-blue-600 my-2">--</div>
+                    <div id="bmi-status" class="text-xl font-bold mb-4">--</div>
+                </div>
+
+                <!-- 視覺化圖表 -->
+                <div class="relative mt-6 mb-2">
+                    <div class="gauge-bar">
+                        <div id="indicator" class="indicator" style="left: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-400 mt-2 px-1">
+                        <span>過輕</span>
+                        <span>正常</span>
+                        <span>過重</span>
+                        <span>肥胖</span>
+                    </div>
+                </div>
+                
+                <p id="suggestion" class="text-sm text-gray-600 mt-4 text-center italic"></p>
+            </div>
+        </div>
+
+        <!-- 參考表格 -->
+        <div class="mt-8 pt-6 border-t border-gray-100">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">健康參考標準</h3>
+            <div class="grid grid-cols-2 gap-2 text-xs text-gray-500">
+                <div class="flex justify-between px-2 py-1 bg-blue-50 rounded"><span>過輕</span> <span>< 18.5</span></div>
+                <div class="flex justify-between px-2 py-1 bg-green-50 rounded"><span>正常</span> <span>18.5 - 24</span></div>
+                <div class="flex justify-between px-2 py-1 bg-yellow-50 rounded"><span>過重</span> <span>24 - 27</span></div>
+                <div class="flex justify-between px-2 py-1 bg-red-50 rounded"><span>肥胖</span> <span>> 27</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateBMI() {
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const resultArea = document.getElementById('result-area');
+            const bmiValueEl = document.getElementById('bmi-value');
+            const bmiStatusEl = document.getElementById('bmi-status');
+            const indicator = document.getElementById('indicator');
+            const suggestionEl = document.getElementById('suggestion');
+
+            if (!height || !weight || height <= 0 || weight <= 0) {
+                alert('請輸入正確的身高與體重數據');
+                return;
+            }
+
+            // BMI 公式 = 體重(kg) / [身高(m) * 身高(m)]
+            const heightInMeters = height / 100;
+            const bmi = (weight / (heightInMeters * heightInMeters)).toFixed(1);
+
+            // 顯示結果區域
+            resultArea.classList.remove('hidden');
+            bmiValueEl.innerText = bmi;
+
+            let status = "";
+            let colorClass = "";
+            let position = 0;
+            let suggestion = "";
+
+            if (bmi < 18.5) {
+                status = "體重過輕";
+                colorClass = "text-blue-500";
+                position = Math.min((bmi / 18.5) * 20, 20);
+                suggestion = "溫馨提示：記得均衡飲食，攝取足夠的營養喔！";
+            } else if (bmi < 24) {
+                status = "健康體重";
+                colorClass = "text-green-500";
+                position = 25 + ((bmi - 18.5) / (24 - 18.5)) * 25;
+                suggestion = "太棒了！請繼續保持健康的生活型態！";
+            } else if (bmi < 27) {
+                status = "體重過重";
+                colorClass = "text-yellow-600";
+                position = 55 + ((bmi - 24) / (27 - 24)) * 20;
+                suggestion = "要注意囉！建議開始控制飲食並適量運動。";
+            } else {
+                status = "肥胖";
+                colorClass = "text-red-500";
+                position = Math.min(80 + ((bmi - 27) / 10) * 20, 98);
+                suggestion = "健康警訊：建議諮詢專業醫師或營養師調整生活習慣。";
+            }
+
+            bmiStatusEl.innerText = status;
+            bmiStatusEl.className = `text-xl font-bold mb-4 ${colorClass}`;
+            bmiValueEl.className = `text-5xl font-extrabold my-2 ${colorClass}`;
+            indicator.style.left = `${position}%`;
+            suggestionEl.innerText = suggestion;
+        }
+    </script>
+</body>
+</html>
